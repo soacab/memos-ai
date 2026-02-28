@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package memos.api.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "gen/api/v1";
+
+service AIService {
+  // Chat performs a RAG-based conversation using the user's memos as context.
+  rpc Chat(ChatRequest) returns (ChatResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/ai/chat"
+      body: "*"
+    };
+  }
+
+  // RegenerateMemoAI regenerates AI summary, tags, and embedding for a memo.
+  rpc RegenerateMemoAI(RegenerateMemoAIRequest) returns (RegenerateMemoAIResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/{name=memos/*}/ai:regenerate"
+      body: "*"
+    };
+  }
+}
+
+message ChatRequest {
+  // The user's question.
+  string message = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional conversation history.
+  repeated ChatMessage history = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ChatMessage {
+  // Role: "user" or "assistant".
+  string role = 1;
+  string content = 2;
+}
+
+message ChatResponse {
+  // The AI-generated answer.
+  string answer = 1;
+
+  // Source memos referenced in the answer.
+  repeated SourceReference sources = 2;
+}
+
+message SourceReference {
+  // The memo resource name. Format: memos/{memo}
+  string name = 1;
+  // A snippet from the memo content.
+  string snippet = 2;
+  // Similarity score (0-1).
+  float score = 3;
+}
+
+message RegenerateMemoAIRequest {
+  // The resource name of the memo. Format: memos/{memo}
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message RegenerateMemoAIResponse {
+  // The regenerated AI summary.
+  string summary = 1;
+  // The regenerated AI suggested tags.
+  repeated string suggested_tags = 2;
+}

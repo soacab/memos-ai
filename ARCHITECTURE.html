@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memos 项目架构文档</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #334155;
+    --border: #475569;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --green: #4ade80;
+    --orange: #fb923c;
+    --pink: #f472b6;
+    --yellow: #facc15;
+    --red: #f87171;
+    --cyan: #22d3ee;
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 0;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #1a1a2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 40px 50px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(56,189,248,0.06) 0%, transparent 50%),
+                radial-gradient(circle at 70% 50%, rgba(129,140,248,0.06) 0%, transparent 50%);
+    animation: drift 20s ease-in-out infinite;
+  }
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-30px, 20px); }
+  }
+  .hero h1 {
+    font-size: 2.8em;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .hero .subtitle {
+    color: var(--text-dim);
+    font-size: 1.1em;
+    position: relative;
+  }
+  .hero .badges {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.85em;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .badge .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* ── Layout ── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+
+  /* ── Nav ── */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin-bottom: 48px;
+  }
+  .toc h2 {
+    font-size: 1.2em;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .toc a {
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.92em;
+    transition: all 0.2s;
+    display: block;
+  }
+  .toc a:hover {
+    background: var(--surface2);
+    color: var(--accent);
+  }
+
+  /* ── Section ── */
+  .section {
+    margin-bottom: 56px;
+    scroll-margin-top: 24px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--surface2);
+  }
+  .section-num {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.85em;
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .section-header h2 {
+    font-size: 1.5em;
+    font-weight: 700;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card h3 {
+    font-size: 1.15em;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card p, .card li {
+    color: var(--text-dim);
+    font-size: 0.95em;
+  }
+  .card ul { padding-left: 20px; }
+  .card li { margin-bottom: 4px; }
+
+  /* ── Code / Pre ── */
+  pre {
+    background: #0d1117;
+    border: 1px solid var(--surface2);
+    border-radius: 10px;
+    padding: 20px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 0.85em;
+    line-height: 1.6;
+    color: var(--text-dim);
+    margin: 16px 0;
+  }
+  code {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    background: var(--surface2);
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 0.88em;
+    color: var(--orange);
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  /* ── Tables ── */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 16px 0;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+  th {
+    background: var(--surface2);
+    color: var(--accent);
+    font-weight: 600;
+    text-align: left;
+    padding: 12px 16px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+  tr:hover td { background: rgba(56,189,248,0.04); }
+
+  /* ── Architecture Diagram ── */
+  .arch-diagram {
+    background: linear-gradient(180deg, #0d1117 0%, #111827 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    margin: 24px 0;
+    overflow-x: auto;
+  }
+  .arch-layer {
+    max-width: 720px;
+    margin: 0 auto 4px;
+    text-align: center;
+  }
+  .arch-box {
+    border-radius: 10px;
+    padding: 18px 24px;
+    margin: 0 auto;
+    font-weight: 600;
+    font-size: 0.95em;
+    position: relative;
+  }
+  .arch-box.frontend { background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); color: var(--accent); }
+  .arch-box.server   { background: rgba(129,140,248,0.12); border: 1px solid rgba(129,140,248,0.3); color: var(--accent2); }
+  .arch-box.api      { background: rgba(244,114,182,0.12); border: 1px solid rgba(244,114,182,0.3); color: var(--pink); }
+  .arch-box.plugin   { background: rgba(251,146,60,0.12); border: 1px solid rgba(251,146,60,0.3); color: var(--orange); }
+  .arch-box.store    { background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3); color: var(--green); }
+  .arch-box.db       { background: rgba(250,204,21,0.12); border: 1px solid rgba(250,204,21,0.3); color: var(--yellow); }
+  .arch-box small { display: block; font-weight: 400; font-size: 0.82em; margin-top: 4px; opacity: 0.7; }
+  .arch-arrow {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 1.4em;
+    line-height: 1;
+    padding: 6px 0;
+    opacity: 0.5;
+  }
+  .arch-arrow span { font-size: 0.55em; display: block; opacity: 0.8; }
+  .db-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .db-row .arch-box { flex: 0 1 160px; padding: 12px; font-size: 0.88em; }
+
+  /* ── Flow Diagram ── */
+  .flow {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin: 16px 0;
+  }
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 6px;
+    position: relative;
+  }
+  .flow-step::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 32px;
+    bottom: -6px;
+    width: 2px;
+    background: var(--surface2);
+  }
+  .flow-step:last-child::before { display: none; }
+  .flow-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75em;
+    font-weight: 700;
+    flex-shrink: 0;
+    color: #fff;
+  }
+  .flow-content {
+    padding-top: 4px;
+    flex: 1;
+  }
+  .flow-content strong { color: var(--text); font-size: 0.95em; }
+  .flow-content p { color: var(--text-dim); font-size: 0.85em; margin-top: 2px; }
+  .flow-sub {
+    margin: 6px 0 6px 16px;
+    padding-left: 14px;
+    border-left: 2px solid var(--surface2);
+    font-size: 0.85em;
+    color: var(--text-dim);
+  }
+  .flow-sub div { padding: 2px 0; }
+
+  /* ── Tag pills ── */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.78em;
+    font-weight: 600;
+    margin: 2px;
+  }
+  .tag-blue   { background: rgba(56,189,248,0.15); color: var(--accent); }
+  .tag-purple { background: rgba(129,140,248,0.15); color: var(--accent2); }
+  .tag-green  { background: rgba(74,222,128,0.15); color: var(--green); }
+  .tag-orange { background: rgba(251,146,60,0.15); color: var(--orange); }
+  .tag-pink   { background: rgba(244,114,182,0.15); color: var(--pink); }
+  .tag-yellow { background: rgba(250,204,21,0.15); color: var(--yellow); }
+  .tag-red    { background: rgba(248,113,113,0.15); color: var(--red); }
+
+  /* ── Grid layouts ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 2em; }
+    .hero { padding: 40px 20px 30px; }
+  }
+
+  /* ── Mini card ── */
+  .mini-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    transition: border-color 0.2s;
+  }
+  .mini-card:hover { border-color: var(--accent); }
+  .mini-card h4 {
+    font-size: 0.95em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mini-card p { font-size: 0.83em; color: var(--text-dim); }
+
+  /* ── Auth cards ── */
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    border-left: 4px solid;
+  }
+  .auth-card h4 { font-size: 0.95em; margin-bottom: 8px; }
+  .auth-card p { font-size: 0.85em; color: var(--text-dim); }
+
+  /* ── Visibility badges ── */
+  .vis-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+  .vis-item {
+    flex: 1;
+    min-width: 180px;
+    padding: 16px;
+    border-radius: 10px;
+    text-align: center;
+  }
+  .vis-item strong { display: block; margin-bottom: 4px; }
+  .vis-item span { font-size: 0.85em; }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+    font-size: 0.85em;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════ HERO ════════ -->
+<div class="hero">
+  <h1>Memos 架构文档</h1>
+  <p class="subtitle">开源自托管笔记应用 · 完整模块说明 · 数据流转 · 架构设计</p>
+  <div class="badges">
+    <span class="badge"><span class="dot" style="background:var(--accent)"></span> v0.26.2</span>
+    <span class="badge"><span class="dot" style="background:var(--green)"></span> Go + React/TS</span>
+    <span class="badge"><span class="dot" style="background:var(--orange)"></span> Connect RPC</span>
+    <span class="badge"><span class="dot" style="background:var(--pink)"></span> gRPC-Gateway</span>
+    <span class="badge"><span class="dot" style="background:var(--yellow)"></span> SQLite / MySQL / PG</span>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ════════ TOC ════════ -->
+<div class="toc">
+  <h2>目录导航</h2>
+  <div class="toc-grid">
+    <a href="#overview">一、项目总览</a>
+    <a href="#structure">二、目录结构</a>
+    <a href="#architecture">三、分层架构</a>
+    <a href="#entry">四、入口模块</a>
+    <a href="#auth">五、认证模块</a>
+    <a href="#api">六、API 服务层</a>
+    <a href="#fileserver">七、文件 / RSS / MCP</a>
+    <a href="#store">八、数据存储层</a>
+    <a href="#models">九、数据模型</a>
+    <a href="#plugins">十、插件系统</a>
+    <a href="#dataflow">十一、数据流转</a>
+    <a href="#frontend">十二、前端架构</a>
+    <a href="#decisions">十三、设计决策</a>
+  </div>
+</div>
+
+<!-- ════════ 一、项目总览 ════════ -->
+<div class="section" id="overview">
+  <div class="section-header">
+    <span class="section-num">一</span>
+    <h2>项目总览</h2>
+  </div>
+  <div class="card">
+    <p>Memos 是一个开源的自托管笔记/备忘录应用，采用前后端分离架构。后端使用 <code>Go</code> 语言，前端使用 <code>React + TypeScript</code>。支持三种数据库，提供多种访问协议。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;">
+      <span class="tag tag-blue">REST API</span>
+      <span class="tag tag-purple">Connect RPC</span>
+      <span class="tag tag-green">gRPC-Gateway</span>
+      <span class="tag tag-orange">RSS</span>
+      <span class="tag tag-pink">MCP (AI)</span>
+      <span class="tag tag-yellow">SQLite</span>
+      <span class="tag tag-yellow">MySQL</span>
+      <span class="tag tag-yellow">PostgreSQL</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 二、目录结构 ════════ -->
+<div class="section" id="structure">
+  <div class="section-header">
+    <span class="section-num">二</span>
+    <h2>目录结构</h2>
+  </div>
+  <div class="card">
+<pre><code>memos-main/
+├── cmd/memos/main.go          # 应用入口，CLI 配置与启动
+├── internal/                   # 内部工具包
+│   ├── profile/               #   服务配置（端口、数据目录、驱动等）
+│   ├── version/               #   版本管理与比较
+│   ├── base/                  #   资源名称校验（UID 正则）
+│   └── util/                  #   通用工具函数
+├── server/                     # HTTP 服务层
+│   ├── server.go              #   Echo 服务器初始化与路由注册
+│   ├── auth/                  #   认证模块（JWT / PAT / Refresh Token）
+│   ├── router/
+│   │   ├── api/v1/            #   核心 API 服务（gRPC-Gateway + Connect）
+│   │   ├── fileserver/        #   文件服务（附件、头像、缩略图）
+│   │   ├── frontend/          #   前端静态资源服务
+│   │   ├── rss/               #   RSS 订阅源生成
+│   │   └── mcp/               #   MCP 协议服务（AI 工具集成）
+│   └── runner/                #   后台任务
+│       ├── s3presign/         #     S3 预签名 URL 刷新
+│       └── memopayload/       #     Memo 载荷重建
+├── store/                      # 数据存储层
+│   ├── store.go               #   Store 封装（含缓存）
+│   ├── driver.go              #   Driver 接口定义
+│   ├── migrator.go            #   数据库迁移引擎
+│   ├── cache/                 #   TTL 内存缓存
+│   ├── db/{sqlite,mysql,postgres}/  # 数据库驱动实现
+│   └── migration/             #   SQL 迁移脚本
+├── plugin/                     # 插件系统
+│   ├── filter/                #   CEL 表达式过滤引擎
+│   ├── markdown/              #   Markdown 解析与渲染
+│   ├── webhook/               #   Webhook 分发（含 SSRF 防护）
+│   ├── storage/s3/            #   S3 对象存储
+│   ├── idp/                   #   身份提供者（OAuth2）
+│   └── ...                    #   email / httpgetter / scheduler / cron
+├── proto/                      # Protobuf 定义与生成代码
+│   ├── api/v1/*.proto         #   公开 API 服务定义
+│   ├── store/*.proto          #   内部存储模型定义
+│   └── gen/                   #   生成的 Go / TS 代码
+└── web/src/                    # React 前端应用
+    ├── pages/                 #   页面组件
+    ├── components/            #   UI 组件
+    ├── contexts/              #   React Context
+    └── locales/               #   国际化</code></pre>
+  </div>
+</div>
+
+<!-- ════════ 三、分层架构 ════════ -->
+<div class="section" id="architecture">
+  <div class="section-header">
+    <span class="section-num">三</span>
+    <h2>分层架构</h2>
+  </div>
+  <div class="arch-diagram">
+    <div class="arch-layer">
+      <div class="arch-box frontend">Frontend (React / TypeScript)<small>Pages · Components · Hooks · Contexts · i18n</small></div>
+    </div>
+    <div class="arch-arrow">▼<span>Connect RPC (HTTP/2)</span></div>
+    <div class="arch-layer">
+      <div class="arch-box server">HTTP Server (Echo Framework)<small>Connect RPC · gRPC-Gateway · FileServer · RSS · MCP</small></div>
+    </div>
+    <div class="arch-arrow">▼<span>Interceptor: Metadata → Log → Recovery → Auth</span></div>
+    <div class="arch-layer">
+      <div class="arch-box api">API Services (v1 Package)<small>Auth · User · Memo · Attachment · Activity · Instance · Shortcut · IDP</small></div>
+    </div>
+    <div class="arch-arrow">▼</div>
+    <div class="arch-layer">
+      <div class="arch-box plugin">Plugin Layer<small>Filter(CEL) · Markdown · Webhook · Email · S3 · IDP · Scheduler</small></div>
+    </div>
+    <div class="arch-arrow">▼</div>
+    <div class="arch-layer">
+      <div class="arch-box store">Store Layer (数据库抽象)<small>Cache (TTL Map) · Driver Interface · Migrator (版本迁移引擎)</small></div>
+    </div>
+    <div class="arch-arrow">▼</div>
+    <div class="arch-layer">
+      <div class="db-row">
+        <div class="arch-box db">SQLite</div>
+        <div class="arch-box db">MySQL</div>
+        <div class="arch-box db">PostgreSQL</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 四、入口模块 ════════ -->
+<div class="section" id="entry">
+  <div class="section-header">
+    <span class="section-num">四</span>
+    <h2>入口模块 <code>cmd/memos/</code></h2>
+  </div>
+  <div class="card">
+    <h3>CLI 配置参数</h3>
+    <p>使用 <code>Cobra + Viper</code> 构建，所有参数均可通过 <code>MEMOS_</code> 前缀环境变量覆盖。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>--port</code></td><td>8081</td><td>监听端口</td></tr>
+          <tr><td><code>--addr</code></td><td>(空)</td><td>绑定地址</td></tr>
+          <tr><td><code>--data</code></td><td>平台相关</td><td>数据目录 (Win: ProgramData, Linux: /var/opt/memos)</td></tr>
+          <tr><td><code>--driver</code></td><td>sqlite</td><td>数据库驱动 (sqlite / mysql / postgres)</td></tr>
+          <tr><td><code>--dsn</code></td><td>(自动)</td><td>数据库连接串</td></tr>
+          <tr><td><code>--demo</code></td><td>false</td><td>演示模式</td></tr>
+          <tr><td><code>--instance-url</code></td><td>(空)</td><td>外部访问 URL</td></tr>
+          <tr><td><code>--unix-sock</code></td><td>(空)</td><td>Unix Socket 路径</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>启动流程</h3>
+    <div class="flow">
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">1</div><div class="flow-content"><strong>解析配置</strong><p>从 CLI flags 和环境变量读取配置，Viper 自动绑定 MEMOS_ 前缀</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">2</div><div class="flow-content"><strong>创建 DB Driver</strong><p>根据 --driver 参数选择 SQLite / MySQL / PostgreSQL 驱动</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">3</div><div class="flow-content"><strong>初始化 Store + 执行迁移</strong><p>首次安装执行 LATEST.sql，升级安装按版本号执行增量 SQL</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">4</div><div class="flow-content"><strong>创建 Server + 注册路由</strong><p>Echo 服务器初始化，注册 API / FileServer / RSS / MCP 路由</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">5</div><div class="flow-content"><strong>启动后台任务</strong><p>S3 预签名刷新、Memo 载荷重建等 Runner</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">6</div><div class="flow-content"><strong>监听信号 → 优雅关闭</strong><p>捕获 SIGINT / SIGTERM，清理资源后退出</p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 五、认证模块 ════════ -->
+<div class="section" id="auth">
+  <div class="section-header">
+    <span class="section-num">五</span>
+    <h2>认证模块 <code>server/auth/</code></h2>
+  </div>
+  <div class="grid-2">
+    <div class="auth-card" style="border-left-color:var(--accent)">
+      <h4 style="color:var(--accent)">Access Token (JWT)</h4>
+      <p>HS256 签名，包含 userID / username / role<br>
+      <span class="tag tag-blue">15 分钟有效</span> <span class="tag tag-green">无需查库</span><br>
+      通过 <code>Authorization: Bearer {token}</code> 传递</p>
+    </div>
+    <div class="auth-card" style="border-left-color:var(--green)">
+      <h4 style="color:var(--green)">Refresh Token (JWT)</h4>
+      <p>存储在 HttpOnly Cookie <code>memos_refresh</code><br>
+      <span class="tag tag-green">30 天有效</span> <span class="tag tag-orange">需查库校验</span><br>
+      支持撤销，用于换取新 Access Token</p>
+    </div>
+    <div class="auth-card" style="border-left-color:var(--orange)">
+      <h4 style="color:var(--orange)">Personal Access Token (PAT)</h4>
+      <p>格式 <code>memos_pat_{32位随机字符}</code><br>
+      <span class="tag tag-orange">长期有效</span> <span class="tag tag-pink">SHA-256 哈希存储</span><br>
+      异步更新 last_used_at，适用于 API/脚本</p>
+    </div>
+    <div class="auth-card" style="border-left-color:var(--accent2)">
+      <h4 style="color:var(--accent2)">OAuth2 / SSO</h4>
+      <p>支持外部身份提供者登录<br>
+      <span class="tag tag-purple">PKCE 支持</span> <span class="tag tag-blue">自动创建用户</span><br>
+      通过 IDP 配置管理，登录后签发本地 Token 对</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3>认证决策流程</h3>
+    <div class="flow">
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent2)">→</div><div class="flow-content"><strong>请求进入</strong><p>检查 Authorization Header 和 Cookie</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">A</div><div class="flow-content"><strong>Bearer {access_token}</strong><p>JWT 签名验证 → 无需查库 → 提取 Claims → 设置 Context</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--green)">B</div><div class="flow-content"><strong>Bearer memos_pat_xxx</strong><p>SHA-256 哈希 → 数据库查询匹配 → 异步更新 last_used_at</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--orange)">C</div><div class="flow-content"><strong>Cookie: memos_refresh=...</strong><p>JWT 解析 → 数据库校验有效性 → 签发新 Access Token</p></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>公开端点（无需认证）</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+      <span class="tag tag-blue">SignIn</span>
+      <span class="tag tag-blue">RefreshToken</span>
+      <span class="tag tag-green">GetInstanceProfile</span>
+      <span class="tag tag-green">GetInstanceSetting</span>
+      <span class="tag tag-purple">GetUser</span>
+      <span class="tag tag-purple">GetUserAvatar</span>
+      <span class="tag tag-purple">GetUserStats</span>
+      <span class="tag tag-purple">SearchUsers</span>
+      <span class="tag tag-orange">GetMemo</span>
+      <span class="tag tag-orange">ListMemos</span>
+      <span class="tag tag-orange">ListMemoComments</span>
+      <span class="tag tag-pink">ListIdentityProviders</span>
+      <span class="tag tag-yellow">CreateUser (首个用户)</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 六、API 服务层 ════════ -->
+<div class="section" id="api">
+  <div class="section-header">
+    <span class="section-num">六</span>
+    <h2>API 服务层 <code>server/router/api/v1/</code></h2>
+  </div>
+  <div class="card">
+    <h3>双协议支持</h3>
+    <p>gRPC-Gateway（REST JSON 兼容）+ Connect RPC（现代浏览器原生），共享同一套服务实现。</p>
+    <p style="margin-top:8px">拦截器链：<span class="tag tag-blue">Metadata</span> → <span class="tag tag-green">Logging</span> → <span class="tag tag-orange">Recovery</span> → <span class="tag tag-red">Auth</span></p>
+  </div>
+  <div class="card">
+    <h3>核心服务一览</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>服务</th><th>主要操作</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tag-blue">AuthService</span></td><td>SignIn, SignOut, RefreshToken, GetCurrentUser</td><td>登录 / 登出 / 令牌刷新</td></tr>
+          <tr><td><span class="tag tag-purple">UserService</span></td><td>CRUD + Stats + PAT + Webhook + Notification</td><td>用户管理与个人设置</td></tr>
+          <tr><td><span class="tag tag-green">MemoService</span></td><td>CRUD + Attachments + Relations + Comments + Reactions</td><td>核心笔记功能</td></tr>
+          <tr><td><span class="tag tag-orange">AttachmentService</span></td><td>Create + List + Get + Update + Delete</td><td>文件上传/管理（含 EXIF 剥离）</td></tr>
+          <tr><td><span class="tag tag-pink">InstanceService</span></td><td>GetProfile + Get/UpdateSetting</td><td>系统级配置管理</td></tr>
+          <tr><td><span class="tag tag-yellow">ActivityService</span></td><td>List + Get</td><td>活动日志</td></tr>
+          <tr><td><span class="tag tag-blue">ShortcutService</span></td><td>CRUD</td><td>用户快捷过滤器</td></tr>
+          <tr><td><span class="tag tag-purple">IDPService</span></td><td>CRUD</td><td>OAuth2 身份提供者管理</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Memo 可见性模型</h3>
+    <div class="vis-row">
+      <div class="vis-item" style="background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3)">
+        <strong style="color:var(--green)">PUBLIC</strong>
+        <span style="color:var(--text-dim)">所有人可见（含未登录用户）</span>
+      </div>
+      <div class="vis-item" style="background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3)">
+        <strong style="color:var(--accent)">PROTECTED</strong>
+        <span style="color:var(--text-dim)">仅登录用户可见</span>
+      </div>
+      <div class="vis-item" style="background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3)">
+        <strong style="color:var(--red)">PRIVATE</strong>
+        <span style="color:var(--text-dim)">仅创建者可见</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Memo 关系模型</h3>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:8px;">
+      <div style="flex:1;min-width:250px;padding:16px;background:rgba(129,140,248,0.08);border-radius:10px;border:1px solid rgba(129,140,248,0.2)">
+        <strong style="color:var(--accent2)">REFERENCE（引用）</strong>
+        <p style="color:var(--text-dim);font-size:0.88em;margin-top:4px">Memo A 引用 Memo B，建立知识关联</p>
+      </div>
+      <div style="flex:1;min-width:250px;padding:16px;background:rgba(244,114,182,0.08);border-radius:10px;border:1px solid rgba(244,114,182,0.2)">
+        <strong style="color:var(--pink)">COMMENT（评论）</strong>
+        <p style="color:var(--text-dim);font-size:0.88em;margin-top:4px">Memo A 是 Memo B 的评论，形成讨论线程</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 七、文件 / RSS / MCP ════════ -->
+<div class="section" id="fileserver">
+  <div class="section-header">
+    <span class="section-num">七</span>
+    <h2>文件服务 / RSS / MCP</h2>
+  </div>
+  <div class="grid-3">
+    <div class="mini-card">
+      <h4 style="color:var(--accent)">FileServer</h4>
+      <p><code>GET /file/attachments/:uid/:filename</code> 附件下载<br>
+      <code>GET /file/users/:id/avatar</code> 用户头像<br>
+      Range 请求 · 缩略图(3并发) · MIME 清洗 · 流式传输</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--orange)">RSS 服务</h4>
+      <p><code>GET /explore/rss.xml</code> 全站公开 RSS<br>
+      <code>GET /u/:username/rss.xml</code> 用户 RSS<br>
+      ETag 缓存 · Markdown→HTML 转换</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--pink)">MCP 服务</h4>
+      <p><code>POST /mcp</code> Model Context Protocol<br>
+      PAT 认证 · 注册 Memo 工具<br>
+      允许 AI (如 Claude) 直接操作笔记</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 八、数据存储层 ════════ -->
+<div class="section" id="store">
+  <div class="section-header">
+    <span class="section-num">八</span>
+    <h2>数据存储层 <code>store/</code></h2>
+  </div>
+  <div class="card">
+    <h3>Store 架构</h3>
+<pre><code>type Store struct {
+    profile              *profile.Profile
+    driver               Driver              // 数据库驱动接口
+    instanceSettingCache *cache.Cache         // 实例设置缓存
+    userCache            *cache.Cache         // 用户缓存
+    userSettingCache     *cache.Cache         // 用户设置缓存
+}
+
+// 缓存配置: TTL 10分钟 · 清理间隔 5分钟 · 最大 1000 条目 · LRU 淘汰</code></pre>
+  </div>
+  <div class="card">
+    <h3>Driver 统一接口</h3>
+    <p>所有数据库驱动必须实现以下操作：</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>实体</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tag-green">Memo</span></td><td>CreateMemo · ListMemos · UpdateMemo · DeleteMemo</td></tr>
+          <tr><td><span class="tag tag-purple">User</span></td><td>CreateUser · UpdateUser · ListUsers · DeleteUser</td></tr>
+          <tr><td><span class="tag tag-orange">Attachment</span></td><td>CreateAttachment · ListAttachments · UpdateAttachment · DeleteAttachment</td></tr>
+          <tr><td><span class="tag tag-blue">MemoRelation</span></td><td>UpsertMemoRelation · ListMemoRelations · DeleteMemoRelation</td></tr>
+          <tr><td><span class="tag tag-pink">UserSetting</span></td><td>UpsertUserSetting · ListUserSettings · GetUserByPATHash</td></tr>
+          <tr><td><span class="tag tag-yellow">InstanceSetting</span></td><td>UpsertInstanceSetting · ListInstanceSettings · DeleteInstanceSetting</td></tr>
+          <tr><td><span class="tag tag-blue">IDP</span></td><td>CreateIdentityProvider · ListIdentityProviders · UpdateIdentityProvider · DeleteIdentityProvider</td></tr>
+          <tr><td><span class="tag tag-green">Inbox</span></td><td>CreateInbox · ListInboxes · UpdateInbox · DeleteInbox</td></tr>
+          <tr><td><span class="tag tag-orange">Reaction</span></td><td>UpsertReaction · ListReactions · GetReaction · DeleteReaction</td></tr>
+          <tr><td><span class="tag tag-purple">Activity</span></td><td>CreateActivity · ListActivities</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>迁移系统</h3>
+    <div class="flow">
+      <div class="flow-step"><div class="flow-dot" style="background:var(--green)">1</div><div class="flow-content"><strong>首次安装</strong><p>执行 LATEST.sql 完整建表</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--orange)">2</div><div class="flow-content"><strong>升级安装</strong><p>检查最低版本 (v0.22.0) → 按版本号顺序执行增量 SQL</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent2)">3</div><div class="flow-content"><strong>演示模式</strong><p>额外执行 seed 数据填充</p></div></div>
+    </div>
+    <p style="margin-top:12px;color:var(--text-dim);font-size:0.88em">迁移脚本位于 <code>store/migration/{sqlite|mysql|postgres}/{version}/NN__description.sql</code>，所有迁移在单个事务中执行。</p>
+  </div>
+</div>
+
+<!-- ════════ 九、数据模型 ════════ -->
+<div class="section" id="models">
+  <div class="section-header">
+    <span class="section-num">九</span>
+    <h2>数据模型</h2>
+  </div>
+  <div class="card">
+    <h3>User 用户</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>ID</td><td>int32</td><td>主键（0 = 系统机器人）</td></tr>
+          <tr><td>Username</td><td>string</td><td>用户名</td></tr>
+          <tr><td>Role</td><td>enum</td><td><span class="tag tag-red">ADMIN</span> <span class="tag tag-blue">USER</span></td></tr>
+          <tr><td>Email</td><td>string</td><td>邮箱</td></tr>
+          <tr><td>Nickname</td><td>string</td><td>昵称</td></tr>
+          <tr><td>PasswordHash</td><td>string</td><td>bcrypt 哈希</td></tr>
+          <tr><td>AvatarURL</td><td>string</td><td>头像地址</td></tr>
+          <tr><td>RowStatus</td><td>enum</td><td><span class="tag tag-green">NORMAL</span> <span class="tag tag-yellow">ARCHIVED</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Memo 笔记</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>ID</td><td>int32</td><td>主键</td></tr>
+          <tr><td>UID</td><td>string</td><td>短 UUID（1-32 位字母数字+连字符）</td></tr>
+          <tr><td>CreatorID</td><td>int32</td><td>创建者 ID</td></tr>
+          <tr><td>Content</td><td>string</td><td>Markdown 内容</td></tr>
+          <tr><td>Visibility</td><td>enum</td><td><span class="tag tag-green">PUBLIC</span> <span class="tag tag-blue">PROTECTED</span> <span class="tag tag-red">PRIVATE</span></td></tr>
+          <tr><td>Pinned</td><td>bool</td><td>是否置顶</td></tr>
+          <tr><td>Payload</td><td>protobuf</td><td>扩展载荷（标签、属性、位置）</td></tr>
+          <tr><td>ParentUID</td><td>*string</td><td>父 Memo UID（评论场景）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px;color:var(--text-dim);font-size:0.88em">
+      Payload 包含：<code>tags</code> 从内容提取的 #标签 · <code>property</code> has_link / has_task_list / has_code / has_incomplete_tasks · <code>location</code> 经纬度与地名
+    </p>
+  </div>
+  <div class="card">
+    <h3>Attachment 附件</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>ID</td><td>int32</td><td>主键</td></tr>
+          <tr><td>UID</td><td>string</td><td>短 UUID</td></tr>
+          <tr><td>Filename</td><td>string</td><td>文件名</td></tr>
+          <tr><td>Type</td><td>string</td><td>MIME 类型</td></tr>
+          <tr><td>Size</td><td>int64</td><td>文件大小</td></tr>
+          <tr><td>StorageType</td><td>enum</td><td><span class="tag tag-green">LOCAL</span> <span class="tag tag-orange">S3</span></td></tr>
+          <tr><td>MemoID</td><td>*int32</td><td>关联 Memo</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>其他实体</h3>
+    <div class="grid-2">
+      <div class="mini-card">
+        <h4 style="color:var(--accent2)">MemoRelation</h4>
+        <p>MemoID + RelatedMemoID + Type<br><span class="tag tag-purple">REFERENCE</span> <span class="tag tag-pink">COMMENT</span></p>
+      </div>
+      <div class="mini-card">
+        <h4 style="color:var(--yellow)">Reaction</h4>
+        <p>CreatorID + ContentID + ReactionType<br>emoji 字符串，如 👍 ❤️ 🎉</p>
+      </div>
+      <div class="mini-card">
+        <h4 style="color:var(--green)">Activity</h4>
+        <p>CreatorID + Type + Level + Payload<br><span class="tag tag-green">MEMO_COMMENT</span> <span class="tag tag-blue">INFO</span></p>
+      </div>
+      <div class="mini-card">
+        <h4 style="color:var(--orange)">Inbox</h4>
+        <p>SenderID + ReceiverID + Status + Message<br><span class="tag tag-orange">UNREAD</span> <span class="tag tag-green">ARCHIVED</span></p>
+      </div>
+      <div class="mini-card">
+        <h4 style="color:var(--pink)">IdentityProvider</h4>
+        <p>Name + Type + Config(JSON)<br><span class="tag tag-pink">OAUTH2</span> 身份提供者配置</p>
+      </div>
+      <div class="mini-card">
+        <h4 style="color:var(--accent)">UserSetting</h4>
+        <p>UserID + Key + Value(JSON)<br><span class="tag tag-blue">SHORTCUTS</span> <span class="tag tag-blue">GENERAL</span> <span class="tag tag-blue">REFRESH_TOKENS</span> <span class="tag tag-blue">PAT</span> <span class="tag tag-blue">WEBHOOKS</span></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 十、插件系统 ════════ -->
+<div class="section" id="plugins">
+  <div class="section-header">
+    <span class="section-num">十</span>
+    <h2>插件系统 <code>plugin/</code></h2>
+  </div>
+  <div class="card">
+    <h3>Filter 插件 — CEL 表达式引擎</h3>
+    <p>基于 Google CEL（Common Expression Language），将用户过滤表达式安全地编译为 SQL WHERE 子句。</p>
+    <div class="flow" style="margin-top:16px">
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">1</div><div class="flow-content"><strong>用户输入过滤表达式</strong><p><code>visibility == "PUBLIC" && tag == "work"</code></p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent2)">2</div><div class="flow-content"><strong>CEL 编译 → 中间表示 (IR)</strong><p>解析为类型安全的条件树</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--green)">3</div><div class="flow-content"><strong>SQL 渲染（按数据库方言）</strong><p>SQLite / MySQL / PostgreSQL 各自生成对应 SQL</p></div></div>
+    </div>
+    <p style="margin-top:12px;color:var(--text-dim);font-size:0.88em">支持操作符：<code>=</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code> <code>:</code> <code>in</code></p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Markdown 插件</h3>
+      <p>基于 <code>goldmark</code> 解析器</p>
+      <ul>
+        <li>标签提取（<code>#tag</code> 语法）</li>
+        <li>属性检测（链接、代码块、任务列表）</li>
+        <li>HTML / Markdown 渲染</li>
+        <li>内容摘要生成</li>
+        <li>标签重命名</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Webhook 插件</h3>
+      <p>安全的 Webhook 分发系统</p>
+      <ul>
+        <li>SSRF 防护：阻止私有/保留 IP</li>
+        <li>DNS 重绑定攻击防护</li>
+        <li>30 秒超时</li>
+        <li>JSON 载荷：url, activityType, creator, memo</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <h3>其他插件</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>插件</th><th>功能</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tag-orange">storage/s3</span></td><td>AWS S3 对象存储集成，支持预签名 URL</td></tr>
+          <tr><td><span class="tag tag-purple">idp</span></td><td>OAuth2 身份提供者抽象，支持字段映射</td></tr>
+          <tr><td><span class="tag tag-blue">email</span></td><td>SMTP 邮件发送客户端</td></tr>
+          <tr><td><span class="tag tag-green">httpgetter</span></td><td>HTTP 内容抓取与 HTML 元数据提取</td></tr>
+          <tr><td><span class="tag tag-pink">scheduler</span></td><td>定时任务调度，支持中间件</td></tr>
+          <tr><td><span class="tag tag-yellow">cron</span></td><td>Cron 表达式解析与执行</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 十一、数据流转 ════════ -->
+<div class="section" id="dataflow">
+  <div class="section-header">
+    <span class="section-num">十一</span>
+    <h2>数据流转</h2>
+  </div>
+
+  <div class="card">
+    <h3>创建 Memo 完整流程</h3>
+    <div class="flow">
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">1</div><div class="flow-content"><strong>用户在编辑器输入内容并点击发送</strong><p>Frontend MemoEditor 组件</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent2)">2</div><div class="flow-content"><strong>Connect RPC → POST /api/v1/memos</strong><p>前端通过 Connect RPC 客户端发起请求</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--orange)">3</div><div class="flow-content"><strong>Interceptor Chain</strong><p>提取 Header → 记录日志 → 异常恢复 → 认证校验</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--green)">4</div><div class="flow-content">
+        <strong>MemoService.CreateMemo()</strong>
+        <div class="flow-sub">
+          <div>验证用户权限</div>
+          <div>解析 Markdown → 提取标签、属性、位置</div>
+          <div>生成 UID（如未指定）</div>
+          <div>store.CreateMemo() → Driver.CreateMemo() → INSERT SQL</div>
+          <div>处理附件关联 → store.UpdateAttachment()</div>
+          <div>处理 Memo 关系 → store.UpsertMemoRelation()</div>
+          <div>如果是评论 → 创建 Activity + Inbox 通知</div>
+          <div>触发 Webhook（异步 goroutine）</div>
+        </div>
+      </div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--pink)">5</div><div class="flow-content"><strong>返回 Memo 对象 → Frontend 更新 UI</strong><p>Proto 转换后返回，前端刷新列表</p></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>用户认证流程</h3>
+    <div class="grid-2">
+      <div class="auth-card" style="border-left-color:var(--accent)">
+        <h4 style="color:var(--accent)">密码登录</h4>
+        <p>POST SignIn(username, password)<br>
+        → bcrypt 验证密码<br>
+        → 生成 Access Token (15min) + Refresh Token (30d)<br>
+        → Set-Cookie: memos_refresh=...<br>
+        → 返回 Access Token</p>
+      </div>
+      <div class="auth-card" style="border-left-color:var(--accent2)">
+        <h4 style="color:var(--accent2)">OAuth2/SSO 登录</h4>
+        <p>POST SignIn(idp_id, code, redirect_uri)<br>
+        → 用 code 换取 OAuth2 Token<br>
+        → 获取用户信息<br>
+        → 匹配或创建本地用户<br>
+        → 生成 Token 对（同上）</p>
+      </div>
+      <div class="auth-card" style="border-left-color:var(--green)">
+        <h4 style="color:var(--green)">Token 刷新</h4>
+        <p>POST RefreshToken()<br>
+        → 从 Cookie 读取 Refresh Token<br>
+        → 数据库校验有效性<br>
+        → 签发新 Access Token</p>
+      </div>
+      <div class="auth-card" style="border-left-color:var(--orange)">
+        <h4 style="color:var(--orange)">PAT 认证 (API/脚本)</h4>
+        <p>Authorization: Bearer memos_pat_xxxxx<br>
+        → SHA-256(token) → 数据库查询匹配<br>
+        → 异步更新 last_used_at</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>附件上传流程</h3>
+    <div class="flow">
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">1</div><div class="flow-content"><strong>用户选择文件</strong><p>Frontend multipart/form-data → CreateAttachment</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--orange)">2</div><div class="flow-content"><strong>AttachmentService 处理</strong>
+        <div class="flow-sub">
+          <div>检查文件大小限制（InstanceStorageSetting）</div>
+          <div>EXIF 信息剥离（隐私保护）</div>
+        </div>
+      </div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--green)">3</div><div class="flow-content"><strong>根据 StorageType 分流</strong>
+        <div class="flow-sub">
+          <div><span class="tag tag-green">LOCAL</span> 写入 {data}/attachments/{uid}/{filename}</div>
+          <div><span class="tag tag-orange">S3</span> 上传至 S3 Bucket → 生成预签名 URL</div>
+        </div>
+      </div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent2)">4</div><div class="flow-content"><strong>写入数据库 + 返回元数据</strong><p>store.CreateAttachment() → 返回 Attachment 对象</p></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>文件下载流程</h3>
+    <div class="flow">
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent)">1</div><div class="flow-content"><strong>GET /file/attachments/:uid/:filename</strong><p>FileServer 接收请求</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--accent2)">2</div><div class="flow-content"><strong>store.GetAttachment(uid)</strong><p>查询附件元数据</p></div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--green)">3</div><div class="flow-content"><strong>根据 StorageType 读取</strong>
+        <div class="flow-sub">
+          <div><span class="tag tag-green">LOCAL</span> 从本地文件系统读取</div>
+          <div><span class="tag tag-orange">S3</span> 使用预签名 URL 重定向</div>
+        </div>
+      </div></div>
+      <div class="flow-step"><div class="flow-dot" style="background:var(--pink)">4</div><div class="flow-content"><strong>安全响应</strong><p>MIME 类型清洗（防 XSS）· Range 请求支持 · 流式响应（避免内存溢出）</p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 十二、前端架构 ════════ -->
+<div class="section" id="frontend">
+  <div class="section-header">
+    <span class="section-num">十二</span>
+    <h2>前端架构 <code>web/</code></h2>
+  </div>
+  <div class="card">
+    <h3>技术栈</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+      <span class="tag tag-blue">React</span>
+      <span class="tag tag-blue">TypeScript</span>
+      <span class="tag tag-purple">Connect RPC Client</span>
+      <span class="tag tag-green">React Context</span>
+      <span class="tag tag-orange">Markdown Rendering</span>
+      <span class="tag tag-pink">i18n 国际化</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>页面路由</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>页面</th><th>路径</th><th>功能</th></tr></thead>
+        <tbody>
+          <tr><td>Home</td><td><code>/</code></td><td>主页，Memo 时间线</td></tr>
+          <tr><td>MemoDetail</td><td><code>/m/:uid</code></td><td>Memo 详情与评论</td></tr>
+          <tr><td>Explore</td><td><code>/explore</code></td><td>公开 Memo 浏览</td></tr>
+          <tr><td>Attachments</td><td><code>/attachments</code></td><td>附件管理</td></tr>
+          <tr><td>Inboxes</td><td><code>/inboxes</code></td><td>通知收件箱</td></tr>
+          <tr><td>Setting</td><td><code>/setting</code></td><td>个人/系统设置</td></tr>
+          <tr><td>SignIn / SignUp</td><td><code>/auth</code></td><td>登录/注册</td></tr>
+          <tr><td>UserProfile</td><td><code>/u/:username</code></td><td>用户主页</td></tr>
+          <tr><td>Archived</td><td><code>/archived</code></td><td>已归档 Memo</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>核心组件</h3>
+    <div class="grid-3">
+      <div class="mini-card"><h4 style="color:var(--accent)">MemoEditor</h4><p>编辑器 · 工具栏 · 快捷键 · 附件上传 · 状态管理</p></div>
+      <div class="mini-card"><h4 style="color:var(--green)">MemoView</h4><p>Memo 展示卡片 · 操作菜单 · 反应</p></div>
+      <div class="mini-card"><h4 style="color:var(--orange)">MemoContent</h4><p>Markdown 内容渲染 · 代码高亮</p></div>
+      <div class="mini-card"><h4 style="color:var(--accent2)">RelationForceGraph</h4><p>Memo 关系力导向图可视化</p></div>
+      <div class="mini-card"><h4 style="color:var(--pink)">ActivityCalendar</h4><p>活动日历热力图</p></div>
+      <div class="mini-card"><h4 style="color:var(--yellow)">MasonryView</h4><p>瀑布流布局展示</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ 十三、设计决策 ════════ -->
+<div class="section" id="decisions">
+  <div class="section-header">
+    <span class="section-num">十三</span>
+    <h2>关键设计决策</h2>
+  </div>
+  <div class="grid-2">
+    <div class="mini-card">
+      <h4 style="color:var(--accent)">多数据库抽象</h4>
+      <p>Driver 接口 + 工厂模式，新增数据库只需实现接口，零侵入</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--accent2)">双协议 API</h4>
+      <p>gRPC-Gateway (REST) + Connect RPC (浏览器)，共享服务实现</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--green)">无状态 Access Token</h4>
+      <p>15 分钟短期 JWT，验证只需签名校验，无需查库</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--orange)">CEL 过滤引擎</h4>
+      <p>安全的表达式语言替代原始 SQL，从根本上防注入</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--pink)">Protobuf 载荷</h4>
+      <p>实体扩展字段使用 protobuf JSON 存储，兼顾灵活性与类型安全</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--red)">SSRF 防护</h4>
+      <p>Webhook 插件阻止私有 IP 和 DNS 重绑定攻击</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--yellow)">EXIF 剥离</h4>
+      <p>上传图片自动移除 EXIF 元数据，保护用户隐私</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--cyan)">流式文件服务</h4>
+      <p>大文件流式传输 + Range 请求，避免内存溢出</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--accent)">信号量并发控制</h4>
+      <p>缩略图生成等资源密集操作限制并发数（3）</p>
+    </div>
+    <div class="mini-card">
+      <h4 style="color:var(--accent2)">MCP 集成</h4>
+      <p>原生支持 AI 工具协议，允许 LLM 直接操作笔记</p>
+    </div>
+  </div>
+</div>
+</div>
+<footer>Memos Architecture Document · Auto-generated from source code analysis</footer>
+</body>
+</html>
